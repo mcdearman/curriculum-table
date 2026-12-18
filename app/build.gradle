@@ -39,5 +39,7 @@ android {
     }
     // The page itself: the same files as the web version, from ../web.
     sourceSets { main { assets.srcDirs = ["$rootDir/web"] } }
+    // Fail the build on code that would crash on older Android versions.
+    lint { checkReleaseBuilds true; abortOnError true; fatal 'NewApi' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

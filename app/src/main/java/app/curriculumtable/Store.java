@@ -32,7 +32,8 @@ final class Store {
         if (f.exists()) return read(f);
         if (!backup && !bak(key).exists()) {
             // First run of this build: pick up progress an earlier build of the app saved somewhere else.
-            String old = findLegacy(key);
+            String old = null;
+            try { old = findLegacy(key); } catch (Exception ignored) { }
             if (old != null && save(key, old)) return old;
         }
         return null;

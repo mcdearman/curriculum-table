@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
         updater = new Updater(this, store);
         web = new WebView(this);
         // Keep the page clear of the status and navigation bars (edge to edge is the default from Android 15).
-        web.setOnApplyWindowInsetsListener((v, in) -> {
+        if (android.os.Build.VERSION.SDK_INT >= 30) web.setOnApplyWindowInsetsListener((v, in) -> {
             android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
             v.setPadding(i.left, i.top, i.right, i.bottom);
             return WindowInsets.CONSUMED;
@@ -48,12 +48,33 @@ public class MainActivity extends Activity {
         setContentView(web);
         if (saved != null) web.restoreState(saved);
         else web.loadUrl("file:///android_asset/index.html");
-        updater.checkQuietly();
-        UpdateNotice.schedule(this);
-        if (android.os.Build.VERSION.SDK_INT >= 33 && saved == null
-                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
-        if (saved == null) fromNotice(getIntent());
+        // Extras: none of these may stop the app from opening.
+        try { updater.checkQuietly(); } catch (Exception ignored) { }
+        try { UpdateNotice.schedule(this); } catch (Exception ignored) { }
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33 && saved == null
+                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
+            if (saved == null) fromNotice(getIntent());
+        } catch (Exception ignored) { }
+        showLastCrash();
+    }
+
+    /** If the app crashed last time, shows what happened, with a button to copy it for a bug report. */
+    private void showLastCrash() {
+        java.io.File f = App.crashFile(this);
+        if (!f.exists()) return;
+        String text;
+        try { text = new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8); }
+        catch (Exception e) { text = ""; }
+        f.delete();
+        String t = text;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("The app closed unexpectedly last time")
+                .setMessage("Your progress is safe. Copy the details to report the problem.\n\n" + (t.length() > 1500 ? t.substring(0, 1500) + "…" : t))
+                .setPositiveButton("Copy details", (d, w) -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Crash report", t)))
+                .setNegativeButton("Close", null)
+                .show();
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); fromNotice(i); }
