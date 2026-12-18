@@ -32,7 +32,10 @@ jobs:
       - name: Signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
+          for n in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS; do if [ -n "${!n}" ]; then echo "$n: set"; else echo "$n: NOT SET"; fi; done
           if [ -z "$KEYSTORE_BASE64" ]; then
             echo "::error::Add the repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS (and KEY_PASSWORD if it differs). See README."
             exit 1
