@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A 3 x 2 block of the six subject colours, like the table itself. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F4B93A" android:pathData="M30,38h15v15h-15z" />
+    <path android:fillColor="#6CB2F2" android:pathData="M47,38h15v15h-15z" />
+    <path android:fillColor="#F28C6A" android:pathData="M64,38h15v15h-15z" />
+    <path android:fillColor="#58C9B3" android:pathData="M30,55h15v15h-15z" />
+    <path android:fillColor="#D7A0E2" android:pathData="M47,55h15v15h-15z" />
+    <path android:fillColor="#A8CF57" android:pathData="M64,55h15v15h-15z" />
+</vector>

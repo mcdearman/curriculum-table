@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+
+def vName = project.property('versionName').toString()
+def parts = vName.tokenize('.').collect { it.replaceAll(/\D.*/, '') as int }
+while (parts.size() < 3) parts << 0
+// 2.3.4 -> 20304. Always grows with the version, so every release installs over the last one.
+def vCode = parts[0] * 10000 + parts[1] * 100 + parts[2]
+
+android {
+    namespace 'app.curriculumtable'
+    compileSdk 35
+    defaultConfig {
+        applicationId project.property('appId')
+        minSdk 26
+        targetSdk 35
+        versionCode vCode
+        versionName vName
+        buildConfigField 'String', 'UPDATE_REPO', "\"${project.property('updateRepo')}\""
+    }
+    buildFeatures { buildConfig true }
+    // Signing: every release must be signed with the same key as the installed app,
+    // or Android refuses the update. The key never goes in the repository: CI gets it from secrets.
+    signingConfigs {
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD') ?: System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.release
+        }
+    }
+    // The page itself: the same files as the web version, from ../web.
+    sourceSets { main { assets.srcDirs = ["$rootDir/web"] } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
