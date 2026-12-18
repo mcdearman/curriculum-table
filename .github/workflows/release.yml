@@ -40,6 +40,8 @@ jobs:
             echo "::error::Add the repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS (and KEY_PASSWORD if it differs). See README."
             exit 1
           fi
+          k=$(printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n')
+          echo "KEYSTORE_BASE64 length without spaces: ${#k}; characters that are not base64: $(printf '%s' "$k" | tr -d 'A-Za-z0-9+/=' | wc -c)"
           # Copying a long line often adds line breaks or spaces: drop them before decoding.
           printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > "$RUNNER_TEMP/release.jks" \
             || { echo "::error::KEYSTORE_BASE64 is not valid base64. Paste the whole line under KEYSTORE_BASE64 in secrets.txt, and nothing else."; exit 1; }
