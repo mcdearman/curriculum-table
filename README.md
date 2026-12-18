@@ -34,9 +34,9 @@ Saves from before stable ids (version 1 of the app and the web page) used positi
 
 1. Change the files in `web/` (and the web artifact, to keep the two the same).
 2. `node tools/test.js`
-3. Tag and push: `git tag v2.1.0 && git push origin v2.1.0`.
+3. In GitHub, open **Actions → Release → Run workflow** and enter the new version (for example `1.0.1`). Pushing a tag such as `v1.0.1` does the same.
 
-The **Release** workflow builds the APK with the version from the tag, signs it and publishes the release. Version codes come from the tag (2.1.0 → 20100), so every new tag must be higher than the last.
+The **Release** workflow checks that progress survives the update, builds the APK with that version, signs it and publishes the release. Version codes come from the version (2.1.0 → 20100), so every release must be higher than the last.
 
 ### Signing secrets
 

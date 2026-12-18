@@ -1,9 +1,14 @@
-# Push a tag such as v2.1.0 to build a signed APK and publish it as a GitHub release.
-# The app checks this repository's latest release and offers it as an update.
+# Builds a signed APK and publishes it as a GitHub release; the app notifies of it and offers to update.
+# Start it from Actions > Release > Run workflow with a version such as 1.0.1, or by pushing a tag such as v1.0.1.
 name: Release
 on:
   push:
     tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, higher than the last release (for example 1.0.1)'
+        required: true
 permissions:
   contents: write
 jobs:
@@ -11,6 +16,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Version
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          if [ -n "$INPUT" ]; then v="${INPUT#v}"; else v="${GITHUB_REF_NAME#v}"; fi
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Version must look like 1.2.3"; exit 1; }
+          echo "TAG=v$v" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Check that progress survives the update
@@ -32,13 +44,13 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease -PversionName="${GITHUB_REF_NAME#v}" -PupdateRepo="$GITHUB_REPOSITORY"
+        run: ./gradlew --no-daemon assembleRelease -PversionName="${TAG#v}" -PupdateRepo="$GITHUB_REPOSITORY"
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           rm -f "$RUNNER_TEMP/release.jks"
-          apk="curriculum-table-$GITHUB_REF_NAME.apk"
+          apk="curriculum-table-$TAG.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$apk" | head -2
-          gh release create "$GITHUB_REF_NAME" "$apk" --title "$GITHUB_REF_NAME" --generate-notes
+          gh release create "$TAG" "$apk" --title "$TAG" --target "$GITHUB_SHA" --generate-notes
