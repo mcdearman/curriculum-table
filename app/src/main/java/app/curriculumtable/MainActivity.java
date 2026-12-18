@@ -49,6 +49,21 @@ public class MainActivity extends Activity {
         if (saved != null) web.restoreState(saved);
         else web.loadUrl("file:///android_asset/index.html");
         updater.checkQuietly();
+        UpdateNotice.schedule(this);
+        if (android.os.Build.VERSION.SDK_INT >= 33 && saved == null
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
+        if (saved == null) fromNotice(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); fromNotice(i); }
+
+    /** Opened by tapping the update notification: show the update screen. */
+    private void fromNotice(Intent i) {
+        String url = i.getStringExtra("update_url");
+        if (url == null) return;
+        i.removeExtra("update_url");
+        updater.offer(url, i.getStringExtra("update_tag"), i.getStringExtra("update_notes"));
     }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }

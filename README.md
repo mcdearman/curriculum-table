@@ -6,7 +6,7 @@ A self-study curriculum in philosophy, mathematics, physics, chemistry, history 
 
 Download the `.apk` from the [latest release](../../releases/latest) and open it on the phone.
 
-After that the app updates itself from this repository's releases. It checks at start (at most twice a day) and offers new versions; the footer also has **Check for updates**. The first time, Android asks you to allow the app to install apps ("Allow from this source").
+After that the app updates itself from this repository's releases. It checks in the background twice a day and posts a notification when a new version is out; tap it to update. The footer also has **Check for updates**. The first time, Android asks you to allow the app to install apps ("Allow from this source").
 
 An update installs over the existing app, so everything in its storage, including all progress, stays. Before installing, the app also:
 

@@ -44,7 +44,25 @@ final class Updater {
         prefs = act.getSharedPreferences("updates", Context.MODE_PRIVATE);
     }
 
-    /** At start: checks at most twice a day, and stays quiet unless there is an update. */
+    /** A newer release: its tag, APK link and notes. */
+    static final class Release { String tag, url, notes; }
+
+    /** The latest release if it is newer than this build and has an APK, else null. */
+    static Release latest(Context ctx) throws Exception {
+        JSONObject rel = new JSONObject(get("https://api.github.com/repos/" + BuildConfig.UPDATE_REPO + "/releases/latest"));
+        ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putLong("checked", System.currentTimeMillis()).apply();
+        Release r = new Release();
+        r.tag = rel.optString("tag_name");
+        r.notes = rel.optString("body", "").trim();
+        JSONArray as = rel.optJSONArray("assets");
+        for (int i = 0; as != null && i < as.length(); i++) {
+            JSONObject a = as.getJSONObject(i);
+            if (a.optString("name").endsWith(".apk")) { r.url = a.optString("browser_download_url"); break; }
+        }
+        return r.url == null || compare(r.tag, BuildConfig.VERSION_NAME) <= 0 ? null : r;
+    }
+
+    /** At start: checks at most twice a day, and only posts a notification if there is an update. */
     void checkQuietly() {
         if (System.currentTimeMillis() - prefs.getLong("checked", 0) > DAY / 2) check(false);
     }
@@ -55,36 +73,31 @@ final class Updater {
         if (manual) toast("Checking for updates…");
         new Thread(() -> {
             try {
-                JSONObject rel = new JSONObject(get("https://api.github.com/repos/" + BuildConfig.UPDATE_REPO + "/releases/latest"));
-                prefs.edit().putLong("checked", System.currentTimeMillis()).apply();
-                String tag = rel.optString("tag_name"), url = null;
-                JSONArray as = rel.optJSONArray("assets");
-                for (int i = 0; as != null && i < as.length(); i++) {
-                    JSONObject a = as.getJSONObject(i);
-                    if (a.optString("name").endsWith(".apk")) { url = a.optString("browser_download_url"); break; }
-                }
-                if (url == null || compare(tag, BuildConfig.VERSION_NAME) <= 0) {
+                Release r = latest(act);
+                if (r == null) {
                     if (manual) toast("You have the latest version (" + BuildConfig.VERSION_NAME + ").");
                     return;
                 }
-                if (!manual && tag.equals(prefs.getString("skipped", ""))) return;
-                String notes = rel.optString("body", "").trim(), u = url;
-                if (notes.length() > 600) notes = notes.substring(0, 600) + "…";
-                String msg = "You have " + BuildConfig.VERSION_NAME + ". Your progress stays as it is."
-                        + (notes.isEmpty() ? "" : "\n\n" + notes);
-                ui.post(() -> new AlertDialog.Builder(act)
-                        .setTitle("Version " + tag.replaceFirst("^v", "") + " is available")
-                        .setMessage(msg)
-                        .setPositiveButton("Update", (d, w) -> start(u, tag))
-                        .setNegativeButton("Later", null)
-                        .setNeutralButton("Skip this version", (d, w) -> prefs.edit().putString("skipped", tag).apply())
-                        .show());
+                if (manual) ui.post(() -> offer(r.url, r.tag, r.notes));
+                else UpdateNotice.post(act, r);
             } catch (Exception e) {
                 if (manual) toast("Could not check for updates. Check the connection and try again.");
             } finally {
                 busy = false;
             }
         }).start();
+    }
+
+    /** The update screen: what is new, and Update / Later. Opened from the notification or the footer button. */
+    void offer(String url, String tag, String notes) {
+        if (notes == null) notes = "";
+        if (notes.length() > 600) notes = notes.substring(0, 600) + "…";
+        new AlertDialog.Builder(act)
+                .setTitle("Version " + tag.replaceFirst("^v", "") + " is available")
+                .setMessage("You have " + BuildConfig.VERSION_NAME + ". Your progress stays as it is." + (notes.isEmpty() ? "" : "\n\n" + notes))
+                .setPositiveButton("Update", (d, w) -> { UpdateNotice.cancel(act); start(url, tag); })
+                .setNegativeButton("Later", null)
+                .show();
     }
 
     /** Called from onResume: carries on after the user allowed installs in Settings. */
