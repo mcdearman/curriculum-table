@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Curriculum table</title>
-<meta name="claude:search" content="A self-study curriculum in philosophy, mathematics, physics, chemistry, history and economics, laid out like a periodic table of modules. Each module has key ideas, readings, a task and practice problems. A spaced repetition quiz schedules reviews, and brings back conceptually related problems after a miss. Similar to flashcard apps, a syllabus or a course planner.">
+<meta name="claude:search" content="A self-study curriculum in philosophy, mathematics, physics, chemistry, history, economics and artificial intelligence, laid out like a periodic table of modules. Each module has key ideas, readings, a task and practice problems. A spaced repetition quiz schedules reviews, and brings back conceptually related problems after a miss. Similar to flashcard apps, a syllabus or a course planner.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#15161a);--ink:light-dark(#16171b,#f1f0ec);--dim:light-dark(#5a5c66,#adafb8);--line:light-dark(#d9dade,#383a43);--soft:light-dark(#f3f3f1,#202228);--mix:light-dark(#fff,#8d8f96);--bad:light-dark(#b3261e,#ff9a8f);--ok:light-dark(#176b3a,#7fd8a0);--phil:#f4b93a;--math:#6cb2f2;--phys:#f28c6a;--chem:#58c9b3;--hist:#d7a0e2;--econ:#a8cf57}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15161a);--ink:light-dark(#16171b,#f1f0ec);--dim:light-dark(#5a5c66,#adafb8);--line:light-dark(#d9dade,#383a43);--soft:light-dark(#f3f3f1,#202228);--mix:light-dark(#fff,#8d8f96);--bad:light-dark(#b3261e,#ff9a8f);--ok:light-dark(#176b3a,#7fd8a0);--phil:#f4b93a;--math:#6cb2f2;--phys:#f28c6a;--chem:#58c9b3;--hist:#d7a0e2;--econ:#a8cf57;--ai:#f39ac0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
@@ -19,7 +19,7 @@ button,.b{font:600 17px/1.2 Barlow,"Segoe UI",system-ui,sans-serif;min-height:46
 nav .w{display:flex;gap:4px;border-bottom:1px solid var(--line)}
 nav a{padding:13px 12px 10px;text-decoration:none;font-weight:600;border-bottom:3px solid transparent;font-size:16px}nav a[aria-current]{border-color:var(--ink)}
 .hd{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:end;padding-block:22px 16px}
-.t{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.t{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .t>a{font-weight:700;text-decoration:none;font-size:17px;padding:8px 2px;border-bottom:4px solid var(--c)}
 .st{margin:12px 0 5px;font-size:15px;font-weight:600;color:var(--dim)}
 .col{display:flex;flex-direction:column;gap:5px}
@@ -45,7 +45,7 @@ footer{padding-block:24px 50px;font-size:15px}
 <nav aria-label="Main"><div class="w"><a href="#table">Curriculum</a><a href="#review">Review</a><a href="#weak">Weak spots</a><a href="#sources">Sources</a></div></nav>
 <main id="v"></main>
 <footer class="w dim"><span id="sync">Loading your progress…</span><span id="app" hidden> <span id="appv"></span> <button id="upd" style="min-height:40px;padding:6px 12px;font-size:15px;margin-left:6px">Check for updates</button></span></footer>
-<script src="legacy-ids.js"></script><script src="engine.js"></script><script src="bank-philosophy.js"></script><script src="bank-math.js"></script><script src="bank-science.js"></script><script src="bank-social.js"></script>
+<script src="legacy-ids.js"></script><script src="engine.js"></script><script src="bank-philosophy.js"></script><script src="bank-math.js"></script><script src="bank-science.js"></script><script src="bank-social.js"></script><script src="bank-ai.js"></script>
 <script>{
 ready();
 const $=s=>document.querySelector(s),v=$('#v'),KEY='curriculum-v1',col=s=>`--c:var(--${s})`,E=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -84,7 +84,7 @@ function table(){const c=counts(S),n=c.due+c.neu;
     for(const s in SUBS)h+='<div class="col">'+MODS.filter(m=>m.st==st&&m.sub===s).map(m=>{const d=S.mods[m.id]?.done;return`<a class="c ${isOn(S,m.id)?'on':''}" href="#m-${m.id}" aria-label="${E(m.t)}" style="${col(s)};--f:${Math.round(mastery(S,m)*100)}%"><b>${m.sym}</b><span>${m.t}</span>${d?'<i title="Finished">✓</i>':''}</a>`}).join('')+'</div>';h+='</div>'}
   const left=MODS.filter(m=>!S.mods[m.id]?.done);
   h+=`</div><div class="alt"><div class="w sec two"><div><h2>Pace</h2><label for="hpw" style="margin-top:14px">Hours a week: <span id="hv"></span></label><input type="range" id="hpw" min="2" max="30" value="${S.set.hpw}"><p id="fin" style="margin-bottom:12px"></p><div id="pb"></div><small class="dim">Module hours are my rough estimates for reading plus exercises. Daily review comes on top, at about 10 to 15 minutes.</small></div>
-  <div><h2>How to work through it</h2><ul style="margin-top:12px"><li>Run two modules at once: one for reading (philosophy, history) and one for problems (math, science, economics). They tire you differently.</li><li>Go down the table a stage at a time, and check “read first” inside each module. Physics and economics lean on the calculus column.</li><li>Start a module to add its problems to your reviews. Review a little every day, even when you read nothing.</li><li>Read <em>Naming and Necessity</em> after Logic, Kant and Frege to Quine. Metaphysics after Kripke then brings you back to Thomasson.</li></ul></div></div></div>
+  <div><h2>How to work through it</h2><ul style="margin-top:12px"><li>Run two modules at once: one for reading (philosophy, history) and one for problems (math, science, economics). They tire you differently.</li><li>Go down the table a stage at a time, and check “read first” inside each module. Physics and economics lean on the calculus column.</li><li>The AI column builds micrograd in Idyll from scratch, then moves to IdyllTorch tensors. It needs Calculus I first, then linear algebra and probability as it goes.</li><li>Start a module to add its problems to your reviews. Review a little every day, even when you read nothing.</li><li>Read <em>Naming and Necessity</em> after Logic, Kant and Frege to Quine. Metaphysics after Kripke then brings you back to Thomasson.</li></ul></div></div></div>
   <div class="w sec two"><div><h2>How problems come back</h2><ul style="margin-top:12px"><li>Every problem is tagged with concepts. Two problems count as similar when they share concepts, and rare concepts count for more.</li><li>When you miss one, its nearest relatives appear within the next few problems, then the same one returns.</li><li>Related problems you have already seen are also moved forward in the schedule, in proportion to how similar they are.</li><li>Missed concepts stay marked as weak, fading by half every two weeks or with each correct answer.</li></ul></div>
   <div><h2>Review settings</h2><label for="len" style="margin-top:14px">Problems in a session</label><select id="len">${[10,20,30,50].map(x=>`<option ${x===S.set.len?'selected':''}>${x}</option>`).join('')}</select><label for="nw" style="margin-top:14px">New problems a day</label><select id="nw">${[5,12,20,40].map(x=>`<option ${x===S.set.nw?'selected':''}>${x}</option>`).join('')}</select></div></div>`;
   v.innerHTML=h;

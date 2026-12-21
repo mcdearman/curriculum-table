@@ -8,6 +8,8 @@ assert.strictEqual(new Set(c.QS.map(q=>q.id)).size,c.QS.length,'duplicate proble
 assert.ok(c.QS.every(q=>!q.id.includes('~')),'two problems in one module share their text: give one an explicit id');
 for(const m of c.MODS)assert.strictEqual(new Set(m.read.map(c.rkey)).size,m.read.length,'two readings share a title in '+m.id);
 assert.strictEqual(c.typeof_LEGACY,'object');
+// every prerequisite names a module that exists
+for(const m of c.MODS)for(const p of m.pre)assert.ok(c.MI[p],m.id+' needs '+p+', which does not exist');
 // every legacy id points at a problem that exists, unless it was removed on purpose
 // 1. an old (version 1) save migrates
 const m=c.MODS.find(x=>x.read.length>=2&&x.q.length>=3);

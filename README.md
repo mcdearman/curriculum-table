@@ -1,6 +1,6 @@
 # Curriculum table
 
-A self-study curriculum in philosophy, mathematics, physics, chemistry, history and economics, laid out like a periodic table, with spaced-repetition review. This repository holds the Android app; `web/` holds the page itself, the same files as the web version.
+A self-study curriculum in philosophy, mathematics, physics, chemistry, history, economics and artificial intelligence, laid out like a periodic table, with spaced-repetition review. This repository holds the Android app; `web/` holds the page itself, the same files as the web version.
 
 ## Install and update
 
