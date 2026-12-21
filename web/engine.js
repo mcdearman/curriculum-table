@@ -1,5 +1,5 @@
 // Scheduler. All times are in days. State is plain JSON so it can be merged across devices.
-const SUBS={phil:['Philosophy','Phil'],math:['Mathematics','Math'],phys:['Physics','Phys'],chem:['Chemistry','Chem'],hist:['History','Hist'],econ:['Economics','Econ']};
+const SUBS={phil:['Philosophy','Phil'],math:['Mathematics','Math'],phys:['Physics','Phys'],chem:['Chemistry','Chem'],hist:['History','Hist'],econ:['Economics','Econ'],ai:['Artificial intelligence','AI']};
 const STAGES={1:'Foundations',2:'Core',3:'Depth',4:'Synthesis'};
 const MODS=[],QS=[],QI={},MI={};
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
