@@ -1,8 +1,12 @@
 # Builds a test APK (signed with Android's debug key) to try the app without a release.
-# Start it from Actions > Test APK > Run workflow; the APK is under the run's Artifacts.
+# Start it from Actions > Test APK > Run workflow. The APK is published as a pre-release named
+# test-<commit>, and kept under the run's Artifacts too. The app updates only from the latest full
+# release, which never includes pre-releases, so it never offers this build as an update.
 # It can't install over a release-signed copy, and a release can't install over it: uninstall first.
 name: Test APK
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -18,3 +22,14 @@ jobs:
         with:
           name: curriculum-table-test-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish as a pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The tag must not look like v1.2.3, which would start the Release workflow.
+          tag="test-${GITHUB_SHA::7}"
+          apk="curriculum-table-$tag.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$apk"
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" "$apk" --prerelease --target "$GITHUB_SHA" --title "Test build $tag" \
+            --notes "Test APK signed with a debug key, for trying the app. Uninstall it before installing a real release, and copy your progress first (Weak spots > Copy my progress)."
