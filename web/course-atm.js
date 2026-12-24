@@ -192,7 +192,7 @@ q:[
 ['uncertainty principle','An electron\'s position is known to within 1.0 × 10<sup>−10</sup> m. Using Δ<i>x</i> Δ<i>p</i> ≥ <i>h</i>/(4π), what is the smallest possible uncertainty in its momentum, in kg m/s? Use <i>h</i> = 6.626 × 10<sup>−34</sup> J s and give 2 significant figures.',T(HP/(4*Math.PI*1e-10),2,.012),'Δp ≥ h/(4πΔx) = 6.626 × 10⁻³⁴/(4π × 1.0 × 10⁻¹⁰) = 5.3 × 10⁻²⁵ kg m/s.']],
 g:[
 ['quantum numbers,orbitals','Orbitals and electrons in a shell or subshell',()=>{const t=R(0,3),n=R(2,5),l=R(0,Math.min(3,n-1)),L='spdf'[l];
-  const[q,a,e]=t===0?[`How many orbitals are in the n = ${n} shell?`,n*n,`n² = ${n*n}: the subshells ${[...Array(n)].map((_,j)=>n+'spdf'[j]).join(', ')} hold ${[...Array(n)].map((_,j)=>2*j+1).join(' + ')} orbitals.`]
+  const[q,a,e]=t===0?[`How many orbitals are in the n = ${n} shell?`,n*n,`n² = ${n*n}: the subshells ${[...Array(n)].map((_,j)=>n+'spdfg'[j]).join(', ')} hold ${[...Array(n)].map((_,j)=>2*j+1).join(' + ')} orbitals.`]
    :t===1?[`At most how many electrons can occupy the n = ${n} shell?`,2*n*n,`2n² = ${2*n*n}: n² = ${n*n} orbitals with 2 electrons each.`]
    :t===2?[`How many orbitals are in the ${n}${L} subshell?`,2*l+1,l?`l = ${l}, and m<sub>l</sub> runs from −${l} to ${l}: 2l + 1 = ${2*l+1} orbitals.`:'l = 0, so m<sub>l</sub> can only be 0: one orbital.']
    :[`At most how many electrons can occupy the ${n}${L} subshell?`,2*(2*l+1),`l = ${l} gives ${2*l+1} orbitals, each holding 2 electrons.`];
