@@ -51,7 +51,7 @@ jobs:
           compgen -G "$RUNNER_TEMP/screens/*.png" > /dev/null || exit 0
           b="${GITHUB_REF_NAME//\//-}"
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git fetch -q origin obsidian-screens && git worktree add -q "$RUNNER_TEMP/s" origin/obsidian-screens || { git worktree add -q --orphan -b obsidian-screens "$RUNNER_TEMP/s"; }
+          git fetch -q origin obsidian-screens:refs/remotes/origin/obsidian-screens && git worktree add -q "$RUNNER_TEMP/s" origin/obsidian-screens || { git worktree add -q --orphan -b obsidian-screens "$RUNNER_TEMP/s"; }
           cd "$RUNNER_TEMP/s" && rm -rf "$b" && mkdir -p "$b" && cp "$RUNNER_TEMP"/screens/*.png "$b/"
           git add -A && git commit -qm "Screenshots of $GITHUB_REF_NAME at ${GITHUB_SHA::7}" && git push -q origin HEAD:obsidian-screens
       - uses: actions/upload-artifact@v4
