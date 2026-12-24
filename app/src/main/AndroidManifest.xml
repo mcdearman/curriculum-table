@@ -3,9 +3,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets the app install its own updates, after you allow it once in Settings. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- For the "update available" notification, and to keep checking after a restart. -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:name=".App"
         android:label="Curriculum table"
@@ -22,6 +19,5 @@
             </intent-filter>
         </activity>
         <receiver android:name=".InstallReceiver" android:exported="false" />
-        <service android:name=".UpdateNotice" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

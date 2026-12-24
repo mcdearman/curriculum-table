@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -24,11 +25,22 @@ public class MainActivity extends Activity {
         store = new Store(this);
         updater = new Updater(this, store);
         web = new WebView(this);
+        web.setBackgroundColor(0xFF131316);
         // Keep the page clear of the status and navigation bars (edge to edge is the default from Android 15).
-        if (android.os.Build.VERSION.SDK_INT >= 30) web.setOnApplyWindowInsetsListener((v, in) -> {
-            android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
-            v.setPadding(i.left, i.top, i.right, i.bottom);
-            return WindowInsets.CONSUMED;
+        // A WebView draws its page under its own padding, so the padding goes on a frame around it.
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF131316);
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.setOnApplyWindowInsetsListener((v, in) -> {
+            int t, l, r, b;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                t = i.top; l = i.left; r = i.right; b = i.bottom;
+            } else {
+                t = in.getSystemWindowInsetTop(); l = in.getSystemWindowInsetLeft(); r = in.getSystemWindowInsetRight(); b = in.getSystemWindowInsetBottom();
+            }
+            v.setPadding(l, t, r, b);
+            return in;
         });
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -45,18 +57,16 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        setContentView(web);
+        setContentView(root);
+        root.requestApplyInsets();
         if (saved != null) web.restoreState(saved);
         else web.loadUrl("file:///android_asset/index.html");
         // Extras: none of these may stop the app from opening.
-        try { updater.checkQuietly(); } catch (Exception ignored) { }
-        try { UpdateNotice.schedule(this); } catch (Exception ignored) { }
-        try {
-            if (android.os.Build.VERSION.SDK_INT >= 33 && saved == null
-                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
-                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
-            if (saved == null) fromNotice(getIntent());
-        } catch (Exception ignored) { }
+        updater.listen(json -> web.evaluateJavascript("window.appUpdate&&appUpdate(" + json + ")", null));
+        try { updater.check(); } catch (Exception ignored) { }
+        // Older versions checked in the background and posted a system notification; updates now show inside the app.
+        try { getSystemService(android.app.job.JobScheduler.class).cancel(1); } catch (Exception ignored) { }
+        try { getSystemService(android.app.NotificationManager.class).cancel(1); } catch (Exception ignored) { }
         showLastCrash();
     }
 
@@ -77,16 +87,6 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); fromNotice(i); }
-
-    /** Opened by tapping the update notification: show the update screen. */
-    private void fromNotice(Intent i) {
-        String url = i.getStringExtra("update_url");
-        if (url == null) return;
-        i.removeExtra("update_url");
-        updater.offer(url, i.getStringExtra("update_tag"), i.getStringExtra("update_notes"));
-    }
-
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
     @Override protected void onResume() { super.onResume(); updater.resume(); }
 
@@ -105,9 +105,11 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** window.AndroidUpdate: the footer's version and "Check for updates" button. */
+    /** window.AndroidUpdate: the Updates section. The app calls window.appUpdate(state) whenever the state changes. */
     final class UpdateBridge {
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
-        @JavascriptInterface public void check(boolean manual) { runOnUiThread(() -> updater.check(manual)); }
+        @JavascriptInterface public String state() { return updater.state(); }
+        @JavascriptInterface public void check() { runOnUiThread(updater::check); }
+        @JavascriptInterface public void install() { runOnUiThread(updater::installFound); }
     }
 }

@@ -37,6 +37,11 @@ final class Updater {
     private final SharedPreferences prefs;
     private volatile boolean busy;
     private String pendingUrl, pendingVersion;
+    /** What the Updates section shows: idle, checking, latest, available or error, and the release found. */
+    private volatile String status = "idle";
+    private volatile Release found;
+    interface Listener { void changed(String json); }
+    private Listener listener;
 
     Updater(Activity act, Store store) {
         this.act = act;
@@ -62,42 +67,45 @@ final class Updater {
         return r.url == null || compare(r.tag, BuildConfig.VERSION_NAME) <= 0 ? null : r;
     }
 
-    /** At start: checks at most twice a day, and only posts a notification if there is an update. */
-    void checkQuietly() {
-        if (System.currentTimeMillis() - prefs.getLong("checked", 0) > DAY / 2) check(false);
+    void listen(Listener l) { listener = l; }
+
+    /** The state as JSON, for the page. */
+    String state() {
+        try {
+            JSONObject o = new JSONObject().put("status", status).put("current", BuildConfig.VERSION_NAME);
+            Release r = found;
+            if (r != null) o.put("tag", r.tag.replaceFirst("^[vV]", "")).put("notes", r.notes);
+            return o.toString();
+        } catch (Exception e) { return "{}"; }
     }
 
-    void check(boolean manual) {
+    private void set(String st) {
+        status = st;
+        String j = state();
+        ui.post(() -> { if (listener != null) listener.changed(j); });
+    }
+
+    /** Asks GitHub for the latest release. The result shows in the app's Updates section, never as a system notification. */
+    void check() {
         if (busy) return;
         busy = true;
-        if (manual) toast("Checking for updates…");
+        set("checking");
         new Thread(() -> {
             try {
-                Release r = latest(act);
-                if (r == null) {
-                    if (manual) toast("You have the latest version (" + BuildConfig.VERSION_NAME + ").");
-                    return;
-                }
-                if (manual) ui.post(() -> offer(r.url, r.tag, r.notes));
-                else UpdateNotice.post(act, r);
+                found = latest(act);
+                set(found == null ? "latest" : "available");
             } catch (Exception e) {
-                if (manual) toast("Could not check for updates. Check the connection and try again.");
+                set("error");
             } finally {
                 busy = false;
             }
         }).start();
     }
 
-    /** The update screen: what is new, and Update / Later. Opened from the notification or the footer button. */
-    void offer(String url, String tag, String notes) {
-        if (notes == null) notes = "";
-        if (notes.length() > 600) notes = notes.substring(0, 600) + "…";
-        new AlertDialog.Builder(act)
-                .setTitle("Version " + tag.replaceFirst("^v", "") + " is available")
-                .setMessage("You have " + BuildConfig.VERSION_NAME + ". Your progress stays as it is." + (notes.isEmpty() ? "" : "\n\n" + notes))
-                .setPositiveButton("Update", (d, w) -> { UpdateNotice.cancel(act); start(url, tag); })
-                .setNegativeButton("Later", null)
-                .show();
+    /** The Update button in the Updates section. */
+    void installFound() {
+        Release r = found;
+        if (r != null) start(r.url, r.tag);
     }
 
     /** Called from onResume: carries on after the user allowed installs in Settings. */
