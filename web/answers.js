@@ -3,7 +3,8 @@
 //
 // An answer key is an object:
 //   {n:2.5, tol?}                  a number. The learner may type 5/2, 2.5, sqrt(2), 2pi or e^2.
-//                                  Without tol, answers rounded to about 4 significant figures pass.
+//                                  Without tol, answers rounded to about 4 significant figures pass (below 1,
+//                                  three decimals or 1%, whichever is tighter, so a tiny answer is not swallowed).
 //   {e:'2x cos(x^2)', v?, d?, c?}  an expression in the variables v (default 'x', or 'x,y', or 'ε'), compared with
 //                                  the learner's at random points of d (default [-3,3]), so any equivalent
 //                                  form passes. c:1 also accepts a constant added on (antiderivatives).
@@ -87,7 +88,9 @@ function show(n,p=0){const w=(s,q)=>q<p?'('+s+')':s;switch(n.k){
   case'f':{const a=strip(n.a);return n.b?n.f+'('+show(n.a)+', '+show(n.b)+')':n.f==='abs'?'|'+show(n.a)+'|':a.k==='f'&&a.f==='abs'?n.f+show(a):n.f==='sqrt'?'√'+(a.k==='n'||a.k==='v'?show(a):'('+show(n.a)+')'):n.f+'('+show(n.a)+')'}}}
 const strip=n=>n.k==='()'?strip(n.a):n;
 function num(s){const n=parse(lhs(clean(s)));const v=[...vars(n)];if(v.length)throw Error(`Give a number, not an expression in ${v[0]}.`);return{n,v:ev(n,{})}}
-const close=(u,k,tol)=>!isFinite(u)||!isFinite(k)?u===k:tol!=null?Math.abs(u-k)<=tol+1e-12:u===k||Math.abs(u-k)<=Math.max(.001,5e-4*Math.abs(k));
+// Without tol: about 4 significant figures, and never an absolute slack that would swallow a small answer.
+const close=(u,k,tol)=>!isFinite(u)||!isFinite(k)?u===k:tol!=null?Math.abs(u-k)<=tol*(1+1e-9)+1e-15:
+  u===k||Math.abs(u-k)<=(Math.abs(k)>=1?Math.max(.001,5e-4*Math.abs(k)):Math.max(1.5e-3*Math.abs(k),Math.min(.001,.01*Math.abs(k)),1e-12));
 // A key's number may be written as text ('inf', '-inf', 'pi/4'), which survives being saved as JSON.
 const kn=x=>typeof x==='string'?num(x).v:x;
 const words=s=>String(s).toLowerCase().replace(/[−–]/g,'-').replace(/[^a-z0-9∞ \-]/g,' ').replace(/\s+/g,' ').trim();

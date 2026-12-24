@@ -10,10 +10,11 @@ const selfOk=(k,what)=>{const r=c.MATH.check(k,c.MATH.typed(k));assert.ok(r.ok,w
   assert.ok(M.qs.every(q=>q.sec),M.id+': every quiz problem belongs to a section');
   assert.strictEqual(new Set(M.secs.map(x=>x.id)).size,M.secs.length,M.id+' has two sections with one id');
   for(const sc of M.secs){
+    if(M.fresh)assert.ok(sc.qs.filter(q=>q.opts).length*3<=sc.qs.length+1e-9,`${M.id} ${sc.id}: at most a third of a quiz may be multiple choice`);
     assert.ok(sc.qs.length>=5&&sc.qs.length<=10,`${M.id} ${sc.id} has ${sc.qs.length} problems; a quiz needs 5 to 10`)}
   const fixed=[...M.qs,...M.fin];
   for(const q of fixed){const w=M.id+' '+(q.sec||'final')+' '+(q.q||q.title).slice(0,50);
-    if(M.fresh)assert.ok(!q.opts,w+': maths problems are typed, not multiple choice');
+    if(M.fresh&&!['econ','ai'].includes(M.sub))assert.ok(!q.opts,w+': maths, physics and chemistry problems are typed, not multiple choice');
     if(q.key)selfOk(q.key,w);
     if(q.proof){assert.ok(q.proof.length>=3,w+': a proof needs its steps');q.proof.filter(Array.isArray).forEach(p=>selfOk(p[1],w+' (proof step)'))}
     if(q.gen)for(let i=0;i<150;i++){const r=q.gen();assert.ok(r.q&&r.ex,w+': no question or explanation');selfOk(keyOf(r),w+': '+strip(r.q).slice(0,60))}}
