@@ -55,7 +55,7 @@ console.log('after reload:',after);if(after<seen)fail('progress lost on reload')
 // Phone layout.
 await p.evaluate(()=>app.emulateMobile(true));await p.waitForTimeout(1500);await closeModals();
 await p.setViewportSize({width:390,height:844});
-await p.evaluate(()=>app.plugins.plugins['curriculum-table'].open('table'));
+await p.evaluate(async()=>{await app.plugins.plugins['curriculum-table'].open('table')});
 await shot('6-phone-curriculum','table');await shot('6-phone-topics','topics');await shot('6-phone-review','review');await shot('6-phone-weak-spots','weak');
 await p.evaluate(()=>app.emulateMobile(false));
 await b.close();
