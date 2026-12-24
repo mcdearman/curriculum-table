@@ -1,7 +1,7 @@
 {
   "id": "curriculum-table",
   "name": "Curriculum table",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minAppVersion": "1.5.7",
   "description": "A self-study curriculum with spaced-repetition review: modules in study order, topics by subject, reviews and weak spots.",
   "author": "mcdearman",

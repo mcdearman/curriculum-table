@@ -15,17 +15,9 @@ g:[['cardinality,sets','How many subsets',()=>{let n=R(4,9);return{q:`A set has 
 mod({id:'ca1',sub:'math',sym:'C1',st:1,h:40,t:'Calculus I',pre:[],
 sum:'Rates of change and accumulated totals, and the theorem that joins them. Physics and economics both start here.',
 ideas:['The derivative is the best linear approximation at a point. Linear algebra generalises exactly this idea.','The fundamental theorem says that integrating a rate of change gives the net change.','At an interior maximum or minimum of a differentiable function the derivative is zero, but a zero derivative does not guarantee one.'],
-read:[['OpenStax, Calculus Volume 1','https://openstax.org/details/books/calculus-volume-1','Free. Work the problems.'],['3Blue1Brown, Essence of Calculus','https://www.3blue1brown.com/topics/calculus','For the pictures.'],['Spivak, Calculus','','If you want the rigorous version now.']],
+read:[['OpenStax, Calculus Volume 1','https://openstax.org/details/books/calculus-volume-1','Free. Chapters 1 to 5, one quiz per section.'],['3Blue1Brown, Essence of Calculus','https://www.3blue1brown.com/topics/calculus','For the pictures.'],['Spivak, Calculus','','If you want the rigorous version now.']],
 task:'Derive the derivative of x² from the limit definition, then explain the result with a picture of a growing square.',
-q:[
-['derivative,linear approximation','The derivative f′(a) is best thought of as...','the slope of the best linear approximation to f near a','the average value that f takes over a small interval around a','the area under f up to a','the value of f just after a','f(a + h) ≈ f(a) + f′(a)h for small h.'],
-['fundamental theorem of calculus,integral','If v(t) is velocity, ∫ v dt from 0 to 5 gives...','net displacement over those 5 seconds','total distance travelled over those 5 seconds','acceleration at t = 5','average velocity','Distance would need |v|. Backwards motion cancels forwards motion in the integral.'],
-['optimization,derivative','f′(a) = 0 guarantees that...','the tangent at a is horizontal','a is a maximum','a is a maximum or a minimum','f is constant near a','x³ at 0 has zero slope and no extremum.'],
-['chain rule,derivative','The derivative of sin(x²) is...','2x cos(x²)','cos(x²)','2x sin(x)','cos(2x)','Outer derivative at the inner function, times the inner derivative.'],
-['exponential growth,derivative','Which functions satisfy f′ = f?','f(x) = Ce<sup>x</sup>','f(x) = x<sup>e</sup>','f(x) = sin x','f(x) = ln x','Growth proportional to size is the signature of the exponential. It returns in decay, interest and kinetics.']],
-g:[['derivative,power rule','Derivative at a point',()=>{let a=R(2,6),n=R(2,4),x=R(1,3);return{q:`f(x) = ${a}x<sup>${n}</sup>. Find f′(${x}).`,a:a*n*x**(n-1),ex:`f′(x) = ${a*n}x<sup>${n-1}</sup>, so f′(${x}) = ${a*n*x**(n-1)}.`}}],
-['integral,fundamental theorem of calculus','Definite integral',()=>{let a=R(1,5)*2,b=R(2,5),c=R(1,6);return{q:`Evaluate ∫ from 0 to ${b} of (${a}x + ${c}) dx.`,a:a/2*b*b+c*b,ex:`Antiderivative: ${a/2}x² + ${c}x. At ${b}: ${a/2*b*b} + ${c*b} = ${a/2*b*b+c*b}.`}}],
-['optimization,derivative','Maximum of a quadratic',()=>{let k=R(2,9),h=R(1,12);return{q:`For which x is f(x) = −x² + ${2*k}x + ${h} largest?`,a:k,ex:`f′(x) = −2x + ${2*k} = 0 gives x = ${k}. The second derivative is −2, so it is a maximum.`}}]]});
+q:[]}); // Sections, quizzes and the final exam are in course-ca1.js.
 
 mod({id:'li1',sub:'math',sym:'L1',st:1,h:30,t:'Vector spaces (Axler 1–2)',pre:['prf'],
 sum:'Linear Algebra Done Right, chapters 1 and 2: the setting, and why dimension makes sense.',

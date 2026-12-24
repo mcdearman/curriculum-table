@@ -6,7 +6,7 @@ const read=f=>fs.readFileSync(f,'utf8');
 const manifest=JSON.parse(read(path.join(top,'manifest.json')));
 if(process.argv[2])manifest.version=process.argv[2].replace(/^v/,'');
 // The same files, in the same order, as index.html loads them.
-const order=['legacy-ids.js','engine.js','bank-philosophy.js','bank-math.js','bank-science.js','bank-social.js','bank-ai.js'];
+const order=['legacy-ids.js','answers.js','engine.js','course-ca1.js','bank-philosophy.js','bank-math.js','bank-science.js','bank-social.js','bank-ai.js'];
 const html=read(path.join(web,'index.html')),tags=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
 const missing=tags.filter(t=>t!=='app.js'&&!order.includes(t));
 if(missing.length)throw Error('index.html loads files the plugin does not: '+missing.join(', ')+'. Add them to obsidian/build.mjs.');
