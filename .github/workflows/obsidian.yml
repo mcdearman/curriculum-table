@@ -1,0 +1,59 @@
+# Builds the Obsidian plugin and tries it in a real Obsidian on a virtual screen.
+# Screenshots go to the obsidian-screens branch, in a folder named after the branch that was tested.
+name: Obsidian plugin
+on:
+  push:
+    branches-ignore: [obsidian-screens]
+    paths: ['web/**', 'obsidian/**', 'manifest.json', '.github/workflows/obsidian.yml']
+  pull_request:
+    paths: ['web/**', 'obsidian/**', 'manifest.json', '.github/workflows/obsidian.yml']
+permissions:
+  contents: write
+concurrency:
+  group: obsidian-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/test.js
+      - run: node obsidian/build.mjs
+      - name: Get Obsidian
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          url=$(gh api repos/obsidianmd/obsidian-releases/releases/latest --jq '.assets[] | select(.name|test("^Obsidian-[0-9.]+\\.AppImage$")) | .browser_download_url')
+          echo "Obsidian: $url"
+          curl -fsSL -o "$RUNNER_TEMP/Obsidian.AppImage" "$url"
+          chmod +x "$RUNNER_TEMP/Obsidian.AppImage"
+          cd "$RUNNER_TEMP" && ./Obsidian.AppImage --appimage-extract > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libasound2t64 > /dev/null
+      - name: Make a vault with the plugin in it
+        run: |
+          v="$RUNNER_TEMP/vault"; d="$v/.obsidian/plugins/curriculum-table"; mkdir -p "$d"
+          cp obsidian/dist/* "$d/"
+          echo '["curriculum-table"]' > "$v/.obsidian/community-plugins.json"
+          echo '{"theme":"obsidian"}' > "$v/.obsidian/appearance.json"
+          echo '# Notes' > "$v/Notes.md"
+          mkdir -p ~/.config/obsidian
+          printf '{"vaults":{"ctcheck00000000":{"path":"%s","ts":1700000000000,"open":true}}}' "$v" > ~/.config/obsidian/obsidian.json
+          echo "VAULT=$v" >> "$GITHUB_ENV"
+      - name: Run Obsidian and take screenshots
+        run: |
+          npm i --no-save --no-package-lock playwright-core@1 > /dev/null
+          xvfb-run -a -s "-screen 0 1400x1000x24" "$RUNNER_TEMP/squashfs-root/obsidian" --no-sandbox --remote-debugging-port=9222 > "$RUNNER_TEMP/obsidian.log" 2>&1 &
+          node obsidian/check/screens.mjs "$RUNNER_TEMP/screens" "$VAULT" || { tail -50 "$RUNNER_TEMP/obsidian.log"; exit 1; }
+      - name: Publish screenshots
+        if: always() && github.event_name == 'push'
+        run: |
+          compgen -G "$RUNNER_TEMP/screens/*.png" > /dev/null || exit 0
+          b="${GITHUB_REF_NAME//\//-}"
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git fetch -q origin obsidian-screens:refs/remotes/origin/obsidian-screens && git worktree add -q "$RUNNER_TEMP/s" origin/obsidian-screens || { git worktree add -q --orphan -b obsidian-screens "$RUNNER_TEMP/s"; }
+          cd "$RUNNER_TEMP/s" && rm -rf "$b" && mkdir -p "$b" && cp "$RUNNER_TEMP"/screens/*.png "$b/"
+          git add -A && git commit -qm "Screenshots of $GITHUB_REF_NAME at ${GITHUB_SHA::7}" && git push -q origin HEAD:obsidian-screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: obsidian-plugin, path: obsidian/dist/ }

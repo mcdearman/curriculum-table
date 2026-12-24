@@ -1,0 +1,13 @@
+/* Only in Obsidian: the view keeps the page's own dark look whatever the Obsidian theme, and
+   Obsidian's own styles for buttons and fields are undone inside it. */
+.workspace-leaf-content[data-type="curriculum-table"] .view-content.ct-root{padding:0;container-type:inline-size;overflow-y:auto;background:var(--bg);color:var(--ink)}
+/* On a phone, Obsidian's toolbar floats over the bottom of the view. */
+.is-mobile .workspace-leaf-content[data-type="curriculum-table"] .view-content.ct-root{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.is-mobile .ct-root .act{position:static}
+.ct-root button,.ct-root .b{box-shadow:none;height:auto;margin:0}
+.ct-root input[type=text],.ct-root select{height:auto;box-shadow:none}
+.ct-root select{padding-right:40px}
+.ct-root input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;border:0;background:none}
+.ct-root input[type=checkbox]::after{content:none}
+.ct-root ul,.ct-root ol{padding-inline-start:1.2em}
+.ct-root a:not([href^="#"]){color:inherit}
