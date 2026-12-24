@@ -171,7 +171,7 @@ function ups(){const box=$('#ups');if(!UP){box.hidden=true;return}const h=locati
   if(U.status==='available'){box.hidden=false;box.innerHTML=`<div class="up new" role="status"><div style="flex:1 1 220px"><b><span class="dot" aria-hidden="true"></span>Version ${E(U.tag)} is ready to install</b><small>You have ${E(U.current)}. Your progress stays as it is.</small>${U.notes?`<p>${E(U.notes)}</p>`:''}</div><button class="p" id="upi">Update</button></div>`;
     $('#upi').onclick=()=>{put(KEY,S);UP.install()};return}
   box.hidden=!home;if(!home)return;
-  const line={checking:'Checking for updates…',latest:'You have the latest version.',error:'Could not check for updates. Check the connection and try again.'}[U.status]||'';
+  const line={checking:'Checking for updates…',latest:'You have the latest version.',none:'No release has been published yet, so there is nothing to update to.',private:'The app could not see its GitHub repository. It needs to be public for updates to work.',limited:'GitHub is limiting update checks right now. Try again in an hour.',offline:'Could not connect. Check the internet connection and try again.',error:'GitHub gave an unexpected answer. Try again later.'}[U.status]||'';
   box.innerHTML=`<div class="up"><div><b>Updates</b><small>Version ${E(U.current||UP.version())}${line?'. '+line:''}</small></div><button id="upc" ${U.status==='checking'?'disabled':''}>Check for updates</button></div>`;
   $('#upc').onclick=()=>UP.check()}
 window.appUpdate=st=>{U=st||{};ups()};
