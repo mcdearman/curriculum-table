@@ -1,0 +1,20 @@
+# Builds a test APK (signed with Android's debug key) to try the app without a release.
+# Start it from Actions > Test APK > Run workflow; the APK is under the run's Artifacts.
+# It can't install over a release-signed copy, and a release can't install over it: uninstall first.
+name: Test APK
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/test.js
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: ./gradlew --no-daemon assembleDebug -PupdateRepo="$GITHUB_REPOSITORY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: curriculum-table-test-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
