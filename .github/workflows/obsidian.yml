@@ -48,7 +48,7 @@ jobs:
       - name: Publish screenshots
         if: always() && github.event_name == 'push'
         run: |
-          [ -d "$RUNNER_TEMP/screens" ] || exit 0
+          compgen -G "$RUNNER_TEMP/screens/*.png" > /dev/null || exit 0
           b="${GITHUB_REF_NAME//\//-}"
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git fetch -q origin obsidian-screens && git worktree add -q "$RUNNER_TEMP/s" origin/obsidian-screens || { git worktree add -q --orphan -b obsidian-screens "$RUNNER_TEMP/s"; }

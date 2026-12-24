@@ -21,12 +21,15 @@ p.on('pageerror',e=>fail('page error: '+e.message));p.on('console',m=>{if(m.type
 await p.waitForFunction(()=>window.app?.workspace?.layoutReady,null,{timeout:60000});
 console.log('Obsidian',await p.evaluate(()=>window.require?.('electron')?.ipcRenderer?.sendSync?.('version')||navigator.userAgent));
 await p.setViewportSize({width:1280,height:860});
-const closeModals=()=>p.evaluate(()=>document.querySelectorAll('.modal-close-button').forEach(x=>x.click()));
-await closeModals();
+// Close whatever Obsidian puts up on a fresh vault (the "trust this vault's plugins" question, what's new).
+const closeModals=async()=>{for(let i=0;i<5;i++){const t=await p.evaluate(()=>{const m=document.querySelector('.modal-container');if(!m)return null;
+  const text=m.innerText.slice(0,160).replace(/\s+/g,' '),b=m.querySelector('button.mod-cta')||m.querySelector('.modal-close-button');if(b)b.click();else m.remove();return text});
+  if(t===null)return;console.log('closed dialog:',t);await p.waitForTimeout(700)}};
+await p.waitForTimeout(1500);await closeModals();await p.screenshot({path:path.join(out,'0-start.png')});
 const ok=await p.evaluate(async()=>{const P=app.plugins;if(P.isEnabled&&!P.isEnabled())await P.setEnable(true);
   await P.loadManifests?.();await P.enablePluginAndSave('curriculum-table');return !!P.plugins['curriculum-table']});
 if(!ok)throw Error('plugin did not load');
-await closeModals();
+await p.waitForTimeout(1000);await closeModals();
 await p.evaluate(()=>{app.workspace.rightSplit?.collapse();app.workspace.leftSplit?.collapse()});
 const shot=async(name,place)=>{if(place)await p.evaluate(h=>app.workspace.getLeavesOfType('curriculum-table')[0].view.go(h),place);
   await p.waitForTimeout(500);await p.screenshot({path:path.join(out,name+'.png')});console.log('shot',name)};
