@@ -27,7 +27,7 @@ const selfOk=(k,what)=>{const r=c.MATH.check(k,c.MATH.typed(k));assert.ok(r.ok,w
   // a walk through the course: quizzes, refreshers, the final
   let S=c.blank(),t=100;const n0=c.active(S).length;
   c.quizDone(S,M,'quiz',M.secs[0].id,.5,c.quizList(S,M,M.secs[0]),t);
-  assert.ok(!S.secs[M.id+':'+M.secs[0].id].p,'a half-right quiz does not pass');assert.ok(S.mods[M.id].on,'taking a quiz puts the course in reviews');
+  assert.ok(!S.secs[M.id+':'+M.secs[0].id].p,'a half-right quiz does not pass');assert.ok(c.isOn(S,M.id),'taking a quiz puts the course in reviews');
   assert.ok(c.active(S).some(q=>q.sec===M.secs[0].id)&&!c.active(S).some(q=>q.sec===M.secs[1].id),'only taken sections come into reviews');
   for(const sc of M.secs)c.quizDone(S,M,'quiz',sc.id,1,c.quizList(S,M,sc),t+=.01);
   assert.strictEqual(c.passedSecs(S,M).length,M.secs.length);assert.ok(c.finalOpen(S,M),'the final opens when every section is passed');
