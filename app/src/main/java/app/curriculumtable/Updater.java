@@ -37,7 +37,7 @@ final class Updater {
     private final SharedPreferences prefs;
     private volatile boolean busy;
     private String pendingUrl, pendingVersion;
-    /** What the Updates section shows: idle, checking, latest, available or error, and the release found. */
+    /** What the Updates section shows (idle, checking, latest, available, none, private, limited, offline or error), and the release found. */
     private volatile String status = "idle";
     private volatile Release found;
     interface Listener { void changed(String json); }
@@ -94,12 +94,29 @@ final class Updater {
             try {
                 found = latest(act);
                 set(found == null ? "latest" : "available");
+            } catch (HttpError e) {
+                // GitHub answers 404 for /releases/latest when the repository has no full release yet
+                // (pre-releases don't count), and also when the repository is private or gone.
+                if (e.code == 404) set(reachable() ? "none" : "private");
+                else if (e.code == 403 || e.code == 429) set("limited");
+                else set("error");
             } catch (Exception e) {
-                set("error");
+                set("offline");
             } finally {
                 busy = false;
             }
         }).start();
+    }
+
+    /** Whether the repository itself answers, to tell "no release yet" from "repository not reachable". */
+    private static boolean reachable() {
+        try { get("https://api.github.com/repos/" + BuildConfig.UPDATE_REPO); return true; } catch (Exception e) { return false; }
+    }
+
+    /** A non-2xx answer from GitHub, as opposed to no connection at all. */
+    static final class HttpError extends IOException {
+        final int code;
+        HttpError(int code) { super("HTTP " + code); this.code = code; }
     }
 
     /** The Update button in the Updates section. */
@@ -221,7 +238,8 @@ final class Updater {
         c.setReadTimeout(30000);
         c.setInstanceFollowRedirects(true);
         c.setRequestProperty("User-Agent", "curriculum-table-android");
-        if (c.getResponseCode() / 100 != 2) throw new IOException("HTTP " + c.getResponseCode());
+        int code = c.getResponseCode();
+        if (code / 100 != 2) { c.disconnect(); throw new HttpError(code); }
         return c;
     }
 
