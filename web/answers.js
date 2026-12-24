@@ -108,7 +108,11 @@ function list(s){s=lhs(clean(s));if(/^(none|no solutions?|empty)$/i.test(s))retu
 // check(key, typed) -> {ok} or {err}. err means the answer could not be read; it is not marked.
 function check(k,s){try{
   if(k.w){const w=words(s);return{ok:k.w.some(x=>words(x)===w)}}
-  if(k.n!=null){if(k.alt&&k.alt.some(x=>words(x)===words(s)))return{ok:true};const{v}=num(s);return{ok:close(v,kn(k.n),k.tol)}}
+  if(k.n!=null){if(k.alt&&k.alt.some(x=>words(x)===words(s)))return{ok:true};const{v}=num(s),K=kn(k.n);
+    // A decimal typed to 3 or more places also passes when it is the key correctly rounded (as "give 3 decimals" asks).
+    const d=(lhs(clean(s)).match(/^-?\d*\.(\d{3,})$/)||[])[1]?.length;
+    if(k.tol==null&&d&&Math.abs(v-K)<=.5*10**-d*(1+1e-9))return{ok:true};
+    return{ok:close(v,K,k.tol)}}
   if(k.l){const u=list(s),key=[...k.l];if(k.set){u.sort((a,b)=>a-b);key.sort((a,b)=>a-b)}
     return{ok:u.length===key.length&&u.every((x,j)=>close(x,key[j],k.tol))}}
   if(k.iv){const u=ivs(s),key=ivs(k.iv);return{ok:u.length===key.length&&u.every((x,j)=>x.every((y,h)=>h%2?y===key[j][h]:y===key[j][h]||close(y,key[j][h])))}}
