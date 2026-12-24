@@ -34,6 +34,12 @@ An update installs over the existing app, so everything in its storage, includin
 
 Only uninstalling the app or clearing its storage removes progress. To move progress by hand, use **Weak spots → Copy my progress**, and **Add** it in the other copy.
 
+## Sections, quizzes and finals
+
+A course can be split into the sections of its textbook (`course('ca1', {...})` in `web/course-ca1.js`; Calculus I is the first). Each section has a quiz of 5 to 10 problems, and the pass mark is 80%. Taking a section's quiz brings its problems into the daily reviews. Once two sections are passed, refresher quizzes come round every few days: each one starts with the skills that have gone longest without a refresher, the final's skills first, so together they cover everything the final tests. The final exam opens when every section is passed, and passing it marks the course finished.
+
+Maths problems are typed, not chosen. `web/answers.js` reads numbers (`3/4`, `sqrt(2)`, `pi/6`), expressions (compared at random points, so any equivalent form passes; antiderivatives up to a constant), lists, intervals and words such as `dne`. A proof is written out in full first, then held against the model proof one step at a time: steps with a key value are typed and checked, the others are marked as in the proof or missing, and it only counts as right if every step is there. In maths courses (`fresh:1`) no final exam problem appears in a quiz, not even with other numbers: `node tools/test.js` checks this, along with every answer key and the quiz sizes.
+
 ## Progress when the curriculum changes
 
 Progress is keyed by stable ids, not by position:

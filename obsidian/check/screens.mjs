@@ -45,6 +45,20 @@ await shot('2-topics','topics');await shot('3-module','m-prf');await shot('1-cur
 await shot('4-review','review');
 await p.locator('.ct-root .op').first().click().catch(()=>p.fill('.ct-root #num','1').then(()=>p.click('.ct-root form .p')));
 await shot('4-review-answered');
+// A course split into sections: the section list, a typed answer, and a proof checked step by step.
+const R=s=>'.ct-root '+s;
+await shot('7-calculus-sections','m-ca1');
+if(!(await p.textContent(R('main'))).includes('Final exam'))fail('Calculus I shows no sections');
+await p.click(R('[data-a=quiz][data-c="3.6"]'));await p.waitForSelector(R('#num'));
+await p.fill(R('#num'),'cos(x^2)*2x');await p.waitForTimeout(200);await shot('8-typed-answer');
+await p.click(R('form .p'));await p.waitForSelector(R('.fb'));await shot('8-typed-answer-marked');
+if(!(await p.textContent(R('.fb h3'))).startsWith('Right'))fail('a correct typed answer in another form was marked wrong');
+await p.evaluate(()=>app.workspace.getLeavesOfType('curriculum-table')[0].view.go('m-ca1'));await p.waitForTimeout(300);
+await p.click(R('[data-a=quiz][data-c="2.5"]'));await p.waitForTimeout(300);
+for(let i=0;i<8&&!(await p.$(R('#pf')));i++){await p.click(R('[data-k="-1"]'));await p.waitForTimeout(150);await p.click(R('.act .p'));await p.waitForTimeout(250)}
+await p.fill(R('#pf'),'Let ε > 0 and choose δ = ε/3. If 0 < |x − 2| < δ then |(3x − 1) − 5| = 3|x − 2| < 3δ = ε.');await shot('9-proof-write');
+await p.click(R('#pfc'));await p.waitForTimeout(300);await p.fill(R('form[data-j="1"] input'),'eps/3');await p.click(R('form[data-j="1"] button'));await p.waitForTimeout(300);
+await shot('9-proof-steps');
 // Progress must be on disk, and still there after Obsidian reloads the plugin.
 await p.waitForTimeout(1000);
 const file=path.join(vault,'.obsidian/plugins/curriculum-table/data.json'),disk=JSON.parse(fs.readFileSync(file,'utf8'));
@@ -56,6 +70,6 @@ console.log('after reload:',after);if(after<seen)fail('progress lost on reload')
 await p.evaluate(()=>app.emulateMobile(true));await p.waitForTimeout(1500);await closeModals();
 await p.setViewportSize({width:390,height:844});
 await p.evaluate(async()=>{await app.plugins.plugins['curriculum-table'].open('table')});
-await shot('6-phone-curriculum','table');await shot('6-phone-topics','topics');await shot('6-phone-review','review');await shot('6-phone-weak-spots','weak');
+await shot('6-phone-curriculum','table');await shot('6-phone-calculus','m-ca1');await shot('6-phone-topics','topics');await shot('6-phone-review','review');await shot('6-phone-weak-spots','weak');
 await p.evaluate(()=>app.emulateMobile(false));
 await b.close();
