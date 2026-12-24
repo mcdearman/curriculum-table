@@ -54,17 +54,27 @@ final class Updater {
 
     /** The latest release if it is newer than this build and has an APK, else null. */
     static Release latest(Context ctx) throws Exception {
-        JSONObject rel = new JSONObject(get("https://api.github.com/repos/" + BuildConfig.UPDATE_REPO + "/releases/latest"));
+        // Other releases share this repository (test pre-releases, Obsidian plugin releases tagged without "v"),
+        // so take the newest full release tagged vX.Y.Z that has an APK, not just GitHub's "latest".
+        JSONArray all = new JSONArray(get("https://api.github.com/repos/" + BuildConfig.UPDATE_REPO + "/releases?per_page=50"));
         ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putLong("checked", System.currentTimeMillis()).apply();
-        Release r = new Release();
-        r.tag = rel.optString("tag_name");
-        r.notes = rel.optString("body", "").trim();
-        JSONArray as = rel.optJSONArray("assets");
-        for (int i = 0; as != null && i < as.length(); i++) {
-            JSONObject a = as.getJSONObject(i);
-            if (a.optString("name").endsWith(".apk")) { r.url = a.optString("browser_download_url"); break; }
+        Release best = null;
+        for (int k = 0; k < all.length(); k++) {
+            JSONObject rel = all.getJSONObject(k);
+            String tag = rel.optString("tag_name");
+            if (rel.optBoolean("prerelease") || rel.optBoolean("draft") || !tag.matches("v\\d+\\.\\d+\\.\\d+")) continue;
+            String url = null;
+            JSONArray as = rel.optJSONArray("assets");
+            for (int i = 0; as != null && i < as.length(); i++) {
+                JSONObject a = as.getJSONObject(i);
+                if (a.optString("name").endsWith(".apk")) { url = a.optString("browser_download_url"); break; }
+            }
+            if (url == null || (best != null && compare(tag, best.tag) <= 0)) continue;
+            best = new Release();
+            best.tag = tag; best.url = url; best.notes = rel.optString("body", "").trim();
         }
-        return r.url == null || compare(r.tag, BuildConfig.VERSION_NAME) <= 0 ? null : r;
+        if (best == null) throw new NoRelease();
+        return compare(best.tag, BuildConfig.VERSION_NAME) <= 0 ? null : best;
     }
 
     void listen(Listener l) { listener = l; }
@@ -94,6 +104,8 @@ final class Updater {
             try {
                 found = latest(act);
                 set(found == null ? "latest" : "available");
+            } catch (NoRelease e) {
+                set("none");
             } catch (HttpError e) {
                 // GitHub answers 404 for /releases/latest when the repository has no full release yet
                 // (pre-releases don't count), and also when the repository is private or gone.
@@ -112,6 +124,9 @@ final class Updater {
     private static boolean reachable() {
         try { get("https://api.github.com/repos/" + BuildConfig.UPDATE_REPO); return true; } catch (Exception e) { return false; }
     }
+
+    /** The repository answered, but has no full app release yet. */
+    static final class NoRelease extends IOException { NoRelease() { super("no release"); } }
 
     /** A non-2xx answer from GitHub, as opposed to no connection at all. */
     static final class HttpError extends IOException {
