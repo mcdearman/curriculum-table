@@ -31,7 +31,7 @@ const setMod=(id,o)=>{S.mods[id]={on:isOn(S,id),...S.mods[id],...o,t:now()};save
 const go=h=>host.go(h);
 const start=sc=>{ses=newSession(sc,sc.m?inScope(S,sc).length:S.set.len);cur=null;go('review');};
 // A section quiz, a refresher or a final: a fixed list of problems, marked at the end.
-const quiz=(kind,id,c)=>{const m=MI[id],sec=c&&m.secs.find(x=>x.id===c),list=kind==='quiz'?quizList(S,m,sec):kind==='ref'?refList(S,m):m.fin.map(q=>q.id);
+const quiz=(kind,id,c)=>{const m=MI[id],sec=c&&m.secs.find(x=>x.id===c),list=kind==='quiz'?quizList(S,m,sec):kind==='ref'?refList(S,m):finalList(S,m);
   if(!list.length)return;ses={...newSession({m:id},list.length),kind,m:id,sec:c||null,list};cur=null;go('review')};
 const secName=(m,c)=>`${c.id} ${c.t}`;
 // One module as a list row: its title, a line about it, and a bar that fills as you master it.
@@ -80,14 +80,16 @@ function secBtns(m){const nx=m.secs.find(c=>!secOf(S,m,c)?.p),n=inScope(S,{m:m.i
   return(nx?`<button class="p" data-a="quiz" data-m="${m.id}" data-c="${E(nx.id)}">${secOf(S,m,nx)?'Retake':'Take'} the ${nx.id} quiz</button>`:finalOpen(S,m)&&!exOf(S,m).p?`<button class="p" data-a="final" data-m="${m.id}">Take the final exam</button>`:'')+
     (n?`<button data-a="start" data-m="${m.id}">Practise ${pl(n,'problem')}</button>`:'')+(on?`<button data-a="off" data-m="${m.id}">Take out of reviews</button>`:n?`<button data-a="on" data-m="${m.id}">Put back in reviews</button>`:'')}
 const score=(x,L)=>`${Math.round(x*L)} of ${L}`;
+// The chapter a section id belongs to: '2.3' -> '2', '5A' -> '5', 'D1' -> 'D', 'S8.1' -> 'S8'.
+const chap=id=>id.includes('.')?id.split('.')[0]:(id.match(/^\d+/)||id.match(/^[A-Za-z]+/)||[id])[0];
 function sections(m){const P=passedSecs(S,m).length,e=exOf(S,m),cv=refCover(S,m),ch=m.chs||{};let last=null;
   let h=`<div class="w sec"><div class="gh" style="position:static"><h2>Sections</h2><small>${P} of ${m.secs.length} passed. Each quiz has 5 to 10 problems, and the pass mark is ${Math.round(PASS*100)}%.</small></div><div class="grp" style="${col(m.sub)}">`;
-  for(const c of m.secs){const k=c.id.split('.')[0],r=secOf(S,m,c),L=quizList(S,m,c).length;
+  for(const c of m.secs){const k=chap(c.id),r=secOf(S,m,c),L=quizList(S,m,c).length;
     if(ch[k]&&k!==last){h+=`<h3 style="margin:14px 4px 2px">${k}. ${ch[k]}</h3>`;last=k}
     h+=`<div class="li sx ${r?.p?'on':''}"><span><strong>${secName(m,c)}</strong><small>${pl(L,'problem')}${r?`, best ${score(r.b,L)}${r.p?'':`, last ${score(r.l,L)}`}`:''}</small></span><span class="row" style="gap:8px">${r?.p?'<span class="pc d">Passed ✓</span>':''}<button data-a="quiz" data-m="${m.id}" data-c="${E(c.id)}" ${r?.p?'':'class="p"'}>${r?'Retake':'Take quiz'}</button></span></div>`}
   h+='</div><div class="two" style="margin-top:8px">';
   h+=`<div class="li" style="${col(m.sub)};display:block"><h3>Refresher quizzes</h3><p style="margin:8px 0 12px">${REF_LEN} problems from sections you have passed. Each one starts with the skills that have gone longest without a refresher, the final's skills first, so together they go over everything the final needs.</p>${P?`<p class="dim" style="margin-bottom:12px">So far they have covered ${cv.done} of the ${cv.of} final-exam skills from your passed sections (${cv.all} in all).</p><div class="row"><button data-a="ref" data-m="${m.id}" ${refDue(S,m)?'class="p"':''}>${refDue(S,m)?'Take the refresher that is due':'Take a refresher'}</button></div>`:'<p class="dim">They start once you pass a section.</p>'}</div>`;
-  h+=`<div class="li" style="${col(m.sub)};display:block"><h3>Final exam</h3><p style="margin:8px 0 12px">${pl(m.fin.length,'problem')}${m.fresh?', none of them from the quizzes: the same ideas, with new numbers or a new shape':''}. Passing it marks ${m.t} finished.</p>${e.n?`<p class="dim" style="margin-bottom:12px">Best ${score(e.b,m.fin.length)}${e.p?', passed ✓':`, last ${score(e.l,m.fin.length)}`}.</p>`:''}${finalOpen(S,m)?`<div class="row"><button data-a="final" data-m="${m.id}" ${e.p?'':'class="p"'}>${e.n?'Retake the final':'Take the final exam'}</button></div>`:`<p class="dim">It opens when every section is passed (${P} of ${m.secs.length} so far).</p>`}</div>`;
+  h+=`<div class="li" style="${col(m.sub)};display:block"><h3>Final exam</h3><p style="margin:8px 0 12px">${pl(finLen(m),'problem')}${m.fresh?', none of them from the quizzes: the same ideas, with new numbers or a new shape':''}. Passing it marks ${m.t} finished.</p>${e.n?`<p class="dim" style="margin-bottom:12px">Best ${score(e.b,finLen(m))}${e.p?', passed ✓':`, last ${score(e.l,finLen(m))}`}.</p>`:''}${finalOpen(S,m)?`<div class="row"><button data-a="final" data-m="${m.id}" ${e.p?'':'class="p"'}>${e.n?'Retake the final':'Take the final exam'}</button></div>`:`<p class="dim">It opens when every section is passed (${P} of ${m.secs.length} so far).</p>`}</div>`;
   return h+'</div></div>'}
 
 // Keys are kept with the session as JSON, which has no Infinity: write it as text, which answers.js reads.

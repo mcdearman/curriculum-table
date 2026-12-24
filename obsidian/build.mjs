@@ -5,11 +5,8 @@ const here=path.dirname(fileURLToPath(import.meta.url)),top=path.join(here,'..')
 const read=f=>fs.readFileSync(f,'utf8');
 const manifest=JSON.parse(read(path.join(top,'manifest.json')));
 if(process.argv[2])manifest.version=process.argv[2].replace(/^v/,'');
-// The same files, in the same order, as index.html loads them.
-const order=['legacy-ids.js','answers.js','engine.js','course-ca1.js','bank-philosophy.js','bank-math.js','bank-science.js','bank-social.js','bank-ai.js'];
-const html=read(path.join(web,'index.html')),tags=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
-const missing=tags.filter(t=>t!=='app.js'&&!order.includes(t));
-if(missing.length)throw Error('index.html loads files the plugin does not: '+missing.join(', ')+'. Add them to obsidian/build.mjs.');
+// The same files, in the same order, as index.html loads them (course files included).
+const html=read(path.join(web,'index.html')),order=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(t=>t!=='app.js');
 const part=f=>`\n// ---- ${f} ----\n`+read(f)+'\n;';
 const js=`/* Curriculum table ${manifest.version}. Built by obsidian/build.mjs from web/ and obsidian/plugin.js: edit those, not this file. */\n(function(){`+
   order.map(f=>part(path.join(web,f))).join('')+'\nready();\n'+part(path.join(web,'app.js'))+part(path.join(here,'plugin.js'))+'\n})();\n';

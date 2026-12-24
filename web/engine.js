@@ -10,7 +10,9 @@ const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const hid=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.codePointAt(0),16777619);return(h>>>0).toString(36)};
 const rkey=r=>r[3]||'r'+hid(r[0]);
 // A module's problems are in q (fixed) and g (generated), or, for a course split into sections, in
-// secs:[{id:'2.3',t:'The limit laws',q,g}] with a final exam in fin:{q,g}. A fixed problem is one of:
+// secs:[{id:'2.3',t:'The limit laws',q,g}] with a final exam in fin:{q,g,pick?}. pick:N adds N problems drawn
+// from the section quizzes, spread over the sections (for courses whose final may repeat quiz problems).
+// A fixed problem is one of:
 //   [tags, question, right, wrong, wrong, wrong, why, id?]     multiple choice
 //   [tags, question, {answer key}, why, id?]                    typed, checked by MATH.check (answers.js)
 //   [tags, statement, {proof:[step,...]}, why, id?]             a proof: written in full, then checked step by step.
@@ -20,11 +22,12 @@ const rkey=r=>r[3]||'r'+hid(r[0]);
 // A course's sections and final can live in a file of their own (web/course-ID.js), loaded before the
 // banks: course('ca1', {chs, secs, fin, fresh}) is joined to the module with that id when it is made.
 const COURSES={};const course=(id,c)=>COURSES[id]=c;
-function mod(m){if(COURSES[m.id])Object.assign(m,COURSES[m.id]);MODS.push(m);MI[m.id]=m;m.qs=[];const F=m.fin;m.fin=[];
+// A course file replaces the module's own q and g: its problems all live in sections.
+function mod(m){const C=COURSES[m.id];if(C){Object.assign(m,C);if(C.secs){m.q=[];m.g=[]}}MODS.push(m);MI[m.id]=m;m.qs=[];const F=m.fin;m.fin=[];
   const put=(L,sec,x)=>{(L.q||[]).forEach(q=>add(m,(typeof q[2]==='object'?q[4]:q[7])||m.id+(x?'-x':'-')+hid(q[1]),q[0],kind(q),sec,x));
     (L.g||[]).forEach(g=>add(m,g[3]||m.id+(x?'-xg':'-g')+hid(g[1]),g[0],{title:g[1],gen:g[2]},sec,x))};
   put(m,null,0);(m.secs||[]).forEach(c=>{c.qs=[];put(c,c.id,0)});if(m.secs)m.secs.forEach(c=>c.qs=m.qs.filter(q=>q.sec===c.id));
-  if(F)put(F,null,1)}
+  if(F)put(F,null,1);m.finPick=F&&F.pick?Math.min(F.pick,m.qs.length):0}
 const kind=q=>typeof q[2]!=='object'?{q:q[1],opts:q.slice(2,6),ex:q[6]}:q[2].proof?{q:q[1],proof:q[2].proof,ex:q[3]}:{q:q[1],key:q[2],ex:q[3]};
 function add(m,id,tags,o,sec,x){while(QI[id])id+='~';const q={id,m:m.id,sub:m.sub,tags:tags.split(','),...o};if(sec)q.sec=sec;QI[id]=q;
   if(x){q.exam=1;m.fin.push(q)}else{QS.push(q);m.qs.push(q)}}
@@ -117,7 +120,11 @@ const secOf=(S,m,c)=>S.secs?.[secKey(m,c)]||null;
 const passedSecs=(S,m)=>(m.secs||[]).filter(c=>secOf(S,m,c)?.p);
 const exOf=(S,m)=>S.exams?.[m.id]||{};
 // Skills a course's final tests (its tags). Refreshers rotate through these.
-const finSkills=m=>[...new Set((m.fin.length?m.fin:m.qs).flatMap(q=>q.tags))];
+const finSkills=m=>[...new Set((m.finPick||!m.fin.length?[...m.fin,...m.qs]:m.fin).flatMap(q=>q.tags))];
+const finLen=m=>m.fin.length+m.finPick;
+// The final: its own problems, then pick problems from the quizzes, taking each section in turn.
+function finalList(S,m){const out=m.fin.map(q=>q.id),B=m.secs.map(c=>c.qs.slice().sort(()=>Math.random()-.5));
+  for(let k=0;out.length<finLen(m)&&k<1e4;k++){const b=B[k%B.length];if(b.length)out.push(b.shift().id)}return out}
 // The quiz for one section: every fixed problem and one of each generated one, at most QUIZ_MAX.
 function quizList(S,m,c){let L=c.qs.slice();if(L.length>QUIZ_MAX){const n=now();L=L.map(q=>[q,(S.items[q.id]?weakQ(S,q,n):1)+Math.random()]).sort((a,b)=>b[1]-a[1]).slice(0,QUIZ_MAX).map(x=>x[0]);L.sort((a,b)=>c.qs.indexOf(a)-c.qs.indexOf(b))}return L.map(q=>q.id)}
 // A refresher: problems from passed sections, chosen so that the skills that have gone longest without a
@@ -135,7 +142,7 @@ function refCover(S,m){const P=new Set(passedSecs(S,m).map(c=>c.id)),taught=new 
 // A refresher is due once two sections are passed and three days have gone by, or three more sections are passed.
 function refDue(S,m,n=now()){if(!m.secs)return false;const e=exOf(S,m),p=passedSecs(S,m).length;if(p<2||e.p)return false;
   return e.rt==null||n-e.rt>=3||p-(e.rn||0)>=3}
-const finalOpen=(S,m)=>!!m.fin.length&&passedSecs(S,m).length===m.secs.length;
+const finalOpen=(S,m)=>!!finLen(m)&&passedSecs(S,m).length===m.secs.length;
 // Record a finished quiz. kind: 'quiz' (with sec), 'ref' or 'final'. score 0..1, ids: the problems asked.
 function quizDone(S,m,kind,sec,score,ids,n=now()){const e={...exOf(S,m),t:n};
   if(kind==='quiz'){const k=m.id+':'+sec,o=S.secs[k]||{n:0,b:0};S.secs[k]={n:o.n+1,l:score,b:Math.max(o.b,score),p:o.p||score>=PASS-1e-9,t:n}}

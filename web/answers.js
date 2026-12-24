@@ -3,7 +3,8 @@
 //
 // An answer key is an object:
 //   {n:2.5, tol?}                  a number. The learner may type 5/2, 2.5, sqrt(2), 2pi or e^2.
-//                                  Without tol, answers rounded to about 4 significant figures pass.
+//                                  Without tol, answers rounded to about 4 significant figures pass (below 1,
+//                                  three decimals or 1%, whichever is tighter, so a tiny answer is not swallowed).
 //   {e:'2x cos(x^2)', v?, d?, c?}  an expression in the variables v (default 'x', or 'x,y', or 'ε'), compared with
 //                                  the learner's at random points of d (default [-3,3]), so any equivalent
 //                                  form passes. c:1 also accepts a constant added on (antiderivatives).
@@ -87,7 +88,9 @@ function show(n,p=0){const w=(s,q)=>q<p?'('+s+')':s;switch(n.k){
   case'f':{const a=strip(n.a);return n.b?n.f+'('+show(n.a)+', '+show(n.b)+')':n.f==='abs'?'|'+show(n.a)+'|':a.k==='f'&&a.f==='abs'?n.f+show(a):n.f==='sqrt'?'√'+(a.k==='n'||a.k==='v'?show(a):'('+show(n.a)+')'):n.f+'('+show(n.a)+')'}}}
 const strip=n=>n.k==='()'?strip(n.a):n;
 function num(s){const n=parse(lhs(clean(s)));const v=[...vars(n)];if(v.length)throw Error(`Give a number, not an expression in ${v[0]}.`);return{n,v:ev(n,{})}}
-const close=(u,k,tol)=>!isFinite(u)||!isFinite(k)?u===k:tol!=null?Math.abs(u-k)<=tol+1e-12:u===k||Math.abs(u-k)<=Math.max(.001,5e-4*Math.abs(k));
+// Without tol: about 4 significant figures, and never an absolute slack that would swallow a small answer.
+const close=(u,k,tol)=>!isFinite(u)||!isFinite(k)?u===k:tol!=null?Math.abs(u-k)<=tol*(1+1e-9)+1e-15:
+  u===k||Math.abs(u-k)<=(Math.abs(k)>=1?Math.max(.001,5e-4*Math.abs(k)):Math.max(1.5e-3*Math.abs(k),Math.min(.001,.01*Math.abs(k)),1e-12));
 // A key's number may be written as text ('inf', '-inf', 'pi/4'), which survives being saved as JSON.
 const kn=x=>typeof x==='string'?num(x).v:x;
 const words=s=>String(s).toLowerCase().replace(/[−–]/g,'-').replace(/[^a-z0-9∞ \-]/g,' ').replace(/\s+/g,' ').trim();
@@ -105,7 +108,11 @@ function list(s){s=lhs(clean(s));if(/^(none|no solutions?|empty)$/i.test(s))retu
 // check(key, typed) -> {ok} or {err}. err means the answer could not be read; it is not marked.
 function check(k,s){try{
   if(k.w){const w=words(s);return{ok:k.w.some(x=>words(x)===w)}}
-  if(k.n!=null){if(k.alt&&k.alt.some(x=>words(x)===words(s)))return{ok:true};const{v}=num(s);return{ok:close(v,kn(k.n),k.tol)}}
+  if(k.n!=null){if(k.alt&&k.alt.some(x=>words(x)===words(s)))return{ok:true};const{v}=num(s),K=kn(k.n);
+    // A decimal typed to 3 or more places also passes when it is the key correctly rounded (as "give 3 decimals" asks).
+    const d=(lhs(clean(s)).match(/^-?\d*\.(\d{3,})$/)||[])[1]?.length;
+    if(k.tol==null&&d&&Math.abs(v-K)<=.5*10**-d*(1+1e-9))return{ok:true};
+    return{ok:close(v,K,k.tol)}}
   if(k.l){const u=list(s),key=[...k.l];if(k.set){u.sort((a,b)=>a-b);key.sort((a,b)=>a-b)}
     return{ok:u.length===key.length&&u.every((x,j)=>close(x,key[j],k.tol))}}
   if(k.iv){const u=ivs(s),key=ivs(k.iv);return{ok:u.length===key.length&&u.every((x,j)=>x.every((y,h)=>h%2?y===key[j][h]:y===key[j][h]||close(y,key[j][h])))}}
