@@ -1,0 +1,33 @@
+# Publishes the Obsidian plugin as a GitHub release with main.js, manifest.json and styles.css,
+# which is what BRAT (and Obsidian's own plugin store) install from.
+# To release: set "version" in manifest.json, then Actions > Obsidian release > Run workflow
+# (or push a tag that equals the version, such as 1.0.1, with no "v").
+name: Obsidian release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Version
+        run: |
+          v=$(node -p "require('./manifest.json').version")
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$v" ]; then echo "::error::Tag $GITHUB_REF_NAME does not match manifest.json version $v"; exit 1; fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Check that progress survives the update
+        run: node tools/test.js
+      - run: node obsidian/build.mjs "$VERSION"
+      - name: Publish release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          if gh release view "$VERSION" > /dev/null 2>&1; then echo "::error::Release $VERSION already exists. Raise the version in manifest.json."; exit 1; fi
+          gh release create "$VERSION" obsidian/dist/main.js obsidian/dist/manifest.json obsidian/dist/styles.css \
+            --target "$GITHUB_SHA" --title "Obsidian plugin $VERSION" --latest \
+            --notes "Install or update with BRAT (add the repository $GITHUB_REPOSITORY), or copy these three files into .obsidian/plugins/curriculum-table/ in your vault. Progress is kept in that folder's data.json."

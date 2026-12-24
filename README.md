@@ -1,8 +1,27 @@
 # Curriculum table
 
-A self-study curriculum in philosophy, mathematics, physics, chemistry, history, economics and artificial intelligence, laid out as a scrolling list of modules (also grouped by subject), with spaced-repetition review. This repository holds the Android app; `web/` holds the page itself, the same files as the web version.
+A self-study curriculum in philosophy, mathematics, physics, chemistry, history, economics and artificial intelligence, laid out as a scrolling list of modules (also grouped by subject), with spaced-repetition review. It runs as an **Obsidian plugin** (desktop and phone), as a web page and as an Android app. `web/` holds the page itself; `obsidian/` turns it into the plugin and `app/` into the Android app.
 
-## Install and update
+## Obsidian plugin
+
+The easiest way, which also keeps it up to date:
+
+1. In Obsidian, open **Settings → Community plugins**, turn off Restricted mode if it is on, then **Browse**, find **BRAT** and install and enable it.
+2. Open **Settings → BRAT → Add beta plugin**, enter `mcdearman/curriculum-table`, and press **Add plugin**.
+3. In **Settings → Community plugins**, turn on **Curriculum table**.
+4. Press the graduation-cap icon in the left ribbon, or run the command **Curriculum table: Open curriculum**.
+
+Do steps 1 to 3 once on each device (computer and phone). BRAT then installs new versions as they are released.
+
+Without BRAT: download `main.js`, `manifest.json` and `styles.css` from the [latest release](../../releases/latest) into `.obsidian/plugins/curriculum-table/` in your vault, then turn the plugin on as in step 3.
+
+Progress is kept in `.obsidian/plugins/curriculum-table/data.json` inside the vault, so it goes wherever the vault syncs. With Obsidian Sync, turn on **Installed community plugins** and their settings in Sync's settings. When another device changes the file, the plugin merges the two, so answers given on both are kept.
+
+To bring progress over from the Android app or the web page: there, open **Weak spots → Copy my progress**; in Obsidian, open **Weak spots**, paste it into **Paste progress** and press **Add** (or copy it and run **Curriculum table: Add progress from the clipboard**). Nothing already in Obsidian is lost.
+
+To release a new version of the plugin: raise `version` in `manifest.json`, then **Actions → Obsidian release → Run workflow**. Every push that touches `web/` or `obsidian/` also runs the plugin in a real Obsidian on a virtual screen and saves screenshots to the `obsidian-screens` branch.
+
+## Android app: install and update
 
 Download the `.apk` from the [latest release](../../releases/latest) and open it on the phone.
 
@@ -30,7 +49,7 @@ Saves from before stable ids (version 1 of the app and the web page) used positi
 
 `node tools/test.js` checks all of this, and runs before every release.
 
-## Releasing
+## Releasing the Android app
 
 1. Change the files in `web/` (and the web artifact, to keep the two the same).
 2. `node tools/test.js`

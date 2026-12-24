@@ -4,3 +4,5 @@ local.properties
 *.jks
 *.keystore
 *.apk
+obsidian/dist/
+node_modules/
