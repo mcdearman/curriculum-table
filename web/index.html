@@ -46,10 +46,12 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc)}input[type=chec
 .fb{background:var(--s1);border-radius:20px;margin-top:14px;padding:18px 20px}.fb p{margin-bottom:12px}.act{position:sticky;bottom:0;background:var(--bg);padding:12px 0}.act button{flex:1 1 140px}
 .sub{border-radius:20px;background:color-mix(in srgb,var(--c) 10%,var(--s1));padding:4px 20px 14px;margin-top:22px}.sub h2{display:flex;align-items:center;gap:10px;padding-top:16px}.sub h2 i{width:12px;height:12px;border-radius:50%;background:var(--c)}
 footer{padding-block:24px 50px;font-size:15px}
+#ups{padding-top:6px}.up{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-radius:20px;background:var(--s1);padding:12px 12px 12px 18px}.up b{font-weight:600}.up small{display:block;color:var(--dim);font-size:14px}.up button{min-height:40px;padding:6px 16px;font-size:15px}
+.up.new{background:color-mix(in srgb,var(--acc) 22%,var(--s1));padding:16px 16px 16px 20px}.up.new p{margin-top:6px;font-size:15px;color:var(--dim);white-space:pre-line;max-height:7.5em;overflow:hidden}.up .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
 </style></head><body>
 <nav aria-label="Main"><div class="w"><a href="#table">Curriculum</a><a href="#topics">Topics</a><a href="#review">Review</a><a href="#weak">Weak spots</a><a href="#sources">Sources</a></div></nav>
-<main id="v"></main>
-<footer class="w dim"><span id="sync">Loading your progress…</span><span id="app" hidden> <span id="appv"></span> <button id="upd" style="min-height:40px;padding:6px 12px;font-size:15px;margin-left:6px">Check for updates</button></span></footer>
+<div id="ups" class="w" hidden aria-live="polite"></div><main id="v"></main>
+<footer class="w dim"><span id="sync">Loading your progress…</span></footer>
 <script src="legacy-ids.js"></script><script src="engine.js"></script><script src="bank-philosophy.js"></script><script src="bank-math.js"></script><script src="bank-science.js"></script><script src="bank-social.js"></script><script src="bank-ai.js"></script>
 <script>{
 ready();
@@ -162,12 +164,22 @@ function sources(){const all=MODS.flatMap(m=>m.read).length;
 v.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,m,s,t}=b.dataset;
   if(a==='start')start(m?{m}:t?{t}:s?{s}:{});else{setMod(m,a==='done'?{done:!S.mods[m]?.done}:{on:a==='on'});module(m)}});
 // Android app: show its version, and check this repository's releases for a newer one.
-const UP=window.AndroidUpdate;if(UP){$('#app').hidden=false;$('#appv').textContent='App version '+UP.version()+'.';$('#upd').onclick=()=>{put(KEY,S);UP.check(true)}}
+// Android app: an Updates section at the top. It sits on the Curriculum page, and when a newer
+// release is out it shows on every page, as the app's own notice (there is no system notification).
+const UP=window.AndroidUpdate;let U={};try{U=UP?JSON.parse(UP.state()):{}}catch{}
+function ups(){const box=$('#ups');if(!UP){box.hidden=true;return}const h=location.hash.slice(1)||'table',home=h==='table';
+  if(U.status==='available'){box.hidden=false;box.innerHTML=`<div class="up new" role="status"><div style="flex:1 1 220px"><b><span class="dot" aria-hidden="true"></span>Version ${E(U.tag)} is ready to install</b><small>You have ${E(U.current)}. Your progress stays as it is.</small>${U.notes?`<p>${E(U.notes)}</p>`:''}</div><button class="p" id="upi">Update</button></div>`;
+    $('#upi').onclick=()=>{put(KEY,S);UP.install()};return}
+  box.hidden=!home;if(!home)return;
+  const line={checking:'Checking for updates…',latest:'You have the latest version.',error:'Could not check for updates. Check the connection and try again.'}[U.status]||'';
+  box.innerHTML=`<div class="up"><div><b>Updates</b><small>Version ${E(U.current||UP.version())}${line?'. '+line:''}</small></div><button id="upc" ${U.status==='checking'?'disabled':''}>Check for updates</button></div>`;
+  $('#upc').onclick=()=>UP.check()}
+window.appUpdate=st=>{U=st||{};ups()};
 let was='';
 function route(){let h=location.hash.slice(1)||'table';if(h.startsWith('m-')&&!MI[h.slice(2)]||h.startsWith('s-')&&!SUBS[h.slice(2)])h='table';
   document.querySelectorAll('nav a').forEach(a=>{const k=a.hash.slice(1);if(k===h||k==='table'&&/^m-/.test(h)||k==='topics'&&/^s-/.test(h))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   h.startsWith('m-')?module(h.slice(2)):h.startsWith('s-')?subject(h.slice(2)):h==='review'?review():h==='topics'?topics():h==='weak'?weak():h==='sources'?sources():table();
-  if(was!==h)scrollTo(0,0);was=h}
+  ups();if(was!==h)scrollTo(0,0);was=h}
 addEventListener('hashchange',route);
 const hot=window.claude?.hot,boot=d=>{if(!d?.ses){const k=get(KEY+'-session');if(k&&now()-k.t<.5)d=k}if(d?.ses&&(!d.cur||QI[d.cur.id])&&[...d.ses.log,...d.ses.echo].every(l=>QI[l.id])){ses=d.ses;cur=d.cur}route()};
 hot?.snapshot?.(()=>({ses,cur}));hot?.ready?hot.ready(boot):boot(hot?.data);
