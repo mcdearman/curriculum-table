@@ -31,3 +31,8 @@ jobs:
           gh release create "$VERSION" obsidian/dist/main.js obsidian/dist/manifest.json obsidian/dist/styles.css \
             --target "$GITHUB_SHA" --title "Obsidian plugin $VERSION" --latest \
             --notes "Install or update with BRAT (add the repository $GITHUB_REPOSITORY), or copy these three files into .obsidian/plugins/curriculum-table/ in your vault. Progress is kept in that folder's data.json."
+      - name: Check that BRAT installs this release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          npm i --no-save --no-package-lock semver@7 > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | node obsidian/check/brat-pick.mjs "$VERSION"

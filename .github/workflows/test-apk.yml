@@ -1,6 +1,6 @@
 # Builds a test APK (signed with Android's debug key) to try the app without a release.
 # Start it from Actions > Test APK > Run workflow. The APK is published as a pre-release named
-# test-<commit>, and kept under the run's Artifacts too. The app updates only from the latest full
+# 0.0.0-test-<commit>, and kept under the run's Artifacts too. The app updates only from the latest full
 # release, which never includes pre-releases, so it never offers this build as an update.
 # It can't install over a release-signed copy, and a release can't install over it: uninstall first.
 name: Test APK
@@ -26,8 +26,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The tag must not look like v1.2.3, which would start the Release workflow.
-          tag="test-${GITHUB_SHA::7}"
+          # The tag must not look like v1.2.3, which would start the Release workflow. It starts with
+          # 0.0.0- so that BRAT, which ranks every release by its tag as a version, ranks it below the
+          # Obsidian plugin's releases (a tag like test-6212a14 would count as version 6212.0.0).
+          tag="0.0.0-test-${GITHUB_SHA::7}"
           apk="curriculum-table-$tag.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
