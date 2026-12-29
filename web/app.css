@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--bg:#131316;--s1:#1d1d21;--s2:#26262b;--s3:#313137;--ink:#ededef;--dim:#a6a6ae;--line:#2b2b30;--acc:#e0896a;--on-acc:#1a1310;--bad:#ff9a8f;--ok:#7fd8a0;--phil:#f4b93a;--math:#6cb2f2;--phys:#f28c6a;--chem:#58c9b3;--hist:#d7a0e2;--econ:#a8cf57;--ai:#f39ac0;--tint:14%}
+:root{color-scheme:dark;--bg:#131316;--s1:#1d1d21;--s2:#26262b;--s3:#313137;--ink:#ededef;--dim:#a6a6ae;--line:#2b2b30;--acc:#e0896a;--on-acc:#1a1310;--bad:#ff9a8f;--ok:#7fd8a0;--phil:#f4b93a;--math:#6cb2f2;--phys:#f28c6a;--chem:#58c9b3;--hist:#d7a0e2;--econ:#a8cf57;--ai:#f39ac0;--art:#9c9cf7;--tint:14%}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{line-height:1.08;margin:0;font-weight:700;text-wrap:balance}h1{font-size:clamp(32px,5vw,46px);letter-spacing:-.01em}h2{font-size:24px}h3{font-size:19px}

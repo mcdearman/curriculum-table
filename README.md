@@ -1,6 +1,6 @@
 # Curriculum table
 
-A self-study curriculum in philosophy, mathematics, physics, chemistry, history, economics and artificial intelligence, laid out as a scrolling list of modules (also grouped by subject), with spaced-repetition review. It runs as an **Obsidian plugin** (desktop and phone), as a web page and as an Android app. `web/` holds the page itself; `obsidian/` turns it into the plugin and `app/` into the Android app.
+A self-study curriculum in philosophy, mathematics, physics, chemistry, history, economics, artificial intelligence and art (drawing, Blender and real-time previs in Mira), laid out as a scrolling list of modules (also grouped by subject), with spaced-repetition review. It runs as an **Obsidian plugin** (desktop and phone), as a web page and as an Android app. `web/` holds the page itself; `obsidian/` turns it into the plugin and `app/` into the Android app.
 
 ## Obsidian plugin
 
